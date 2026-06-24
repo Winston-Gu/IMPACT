@@ -43,7 +43,7 @@
         </div>
 
         <div class="publication-authors">
-          <span class="author-block"><a href="https://gao-jiawei.com/" target="_blank" rel="noopener noreferrer">Jiawei Gao</a><sup>1,3</sup>,</span>
+          <span class="author-block"><a href="https://gao-jiawei.com/" target="_blank" rel="noopener noreferrer">Jiawei Gao</a><sup>1</sup>,</span>
           <span class="author-block"><a href="https://chaoqi-liu.com/" target="_blank" rel="noopener noreferrer">Chaoqi Liu</a><sup>1</sup>,</span>
           <span class="author-block"><a href="https://peilinwu.site/" target="_blank" rel="noopener noreferrer">Peilin Wu</a><sup>1</sup>,</span>
           <span class="author-block"><a href="https://haonan16.github.io/" target="_blank" rel="noopener noreferrer">Haonan Chen</a><sup>1,2</sup>,</span>
@@ -53,7 +53,6 @@
         <div class="publication-affiliations">
           <span class="author-block"><sup>1</sup> <img class="affiliation-icon" src="./static/images/harvard-icon.svg" alt="Harvard"> Harvard University</span>
           <span class="author-block"><sup>2</sup> <img class="affiliation-icon" src="./static/images/stanford-icon.svg" alt="Stanford"> Stanford University</span>
-          <span class="author-block"><sup>3</sup> <img class="affiliation-icon" src="./static/images/tsinghua-icon.svg" alt="Tsinghua"> Tsinghua University</span>
         </div>
       </div>
       <div class="scroll-cue" aria-hidden="true">
@@ -116,7 +115,9 @@
         <h1>Methods</h1>
         <p class="overview-center-copy">
           IMPACT decouples task-level motion planning and dynamics-level force interaction commands.
-          The high-level imitation learning policy <sup class="citation"><a href="#ref-diffusion-policy">[1]</a></sup>.
+          The high-level imitation learning policy is trained to mimic the expert demonstrations<sup class="citation"><a href="#ref-diffusion-policy">[1]</a></sup>.
+          The policy acts as a planner, output desired end-effector trajectories, tracked by the low level controller.
+          The internal model runs at 1000 Hz in the control loop.
           During execution, the internal model predicts payload- and contact-induced forces before the slow force estimate has fully converged.
           The controller then compensates for those predictable forces through feedforward torque commands, while retaining compliant feedback behavior for transient contact events.
         </p>
@@ -128,12 +129,25 @@
 
       <div class="overview-split">
           <div class="overview-split-text">
-            <p>IMPACT's control loop keeps the learned policy focused on task intent and lets the internal model handle predictable force compensation.
-              This mirrors the role of an internal dynamics model in motor learning: repeated interaction improves the prediction of persistent disturbances, which can then be counteracted earlier and more smoothly.</p>
+            <p>The internal model is updated at 1000 Hz inside the control loop. Using an analytical model of the robot dynamics, we compute a model-based joint-torque prediction as</p>
+            \[
+              \boldsymbol{\tau}_{\mathrm{model}}=\mathbf{M}(\mathbf{q})\ddot{\mathbf{q}}+\mathbf{C}(\mathbf{q},\dot{\mathbf{q}})\dot{\mathbf{q}}+\mathbf{g}(\mathbf{q}).
+            \]
+            <p>We then compute the residual torque, \(\boldsymbol{\tau}_{\mathrm{res}}=\boldsymbol{\tau}_{\mathrm{meas}}-\boldsymbol{\tau}_{\mathrm{model}}\), and estimate the external wrench by solving</p>
+            \[
+              \hat{\mathbf{w}}_{\mathrm{ext}}=\arg\min_{\mathbf{w}}\|\mathbf{J}^{\top}\mathbf{w}-\boldsymbol{\tau}_{\mathrm{res}}\|_2^2+\lambda^2\|\mathbf{w}\|_2^2,
+            \]
+            <p>which yields the closed-form solution</p>
+            \[
+              \hat{\mathbf{w}}_{\mathrm{ext}}=(\mathbf{J}\mathbf{J}^{\top}+\lambda^2\mathbf{I})^{-1}\mathbf{J}\boldsymbol{\tau}_{\mathrm{res}}.
+            \]
+            <p>This estimated wrench serves as the online learning target for the internal model. Once adapted, the internal model predicts the desired interaction forces on the fly, and the prediction is applied to the robot in a feedforward manner.
+              Fig 3. illustrates the control loop in IMPACT.
+            </p>
           </div>
           <figure class="overview-figure overview-figure-half">
             <img src="./resources/Diagram.svg" alt="IMPACT analysis diagram">
-            <figcaption>Fig 3. Diagram of interaction behavior and control response.</figcaption>
+            <figcaption>Fig 3. Diagram of the control loop in IMPACT. The internal model learns the dynamics of the environment online and generates feedforward torque commands based on predicted forces. </figcaption>
           </figure>
         </div>
     </section>
