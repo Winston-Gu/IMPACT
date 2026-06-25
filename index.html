@@ -15,6 +15,7 @@
   <link rel="icon" type="image/x-icon" href="static/images/IMPACT.ico">
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
   <script src="https://webtracking.gao-jiawei.com/api/script.js" data-site-id="2410a3f24934" defer></script>
+  <script src="static/js/video-controls.js" defer></script>
 </head>
 <body>
   <div class="page-bg"></div>
@@ -142,12 +143,12 @@
               \hat{\mathbf{w}}_{\mathrm{ext}}=(\mathbf{J}\mathbf{J}^{\top}+\lambda^2\mathbf{I})^{-1}\mathbf{J}\boldsymbol{\tau}_{\mathrm{res}}.
             \]
             <p>This estimated wrench serves as the online learning target for the internal model. Once adapted, the internal model predicts the desired interaction forces on the fly, and the prediction is applied to the robot in a feedforward manner.
-              Fig 3. illustrates the control loop in IMPACT.
+              Fig 2. illustrates the control loop in IMPACT.
             </p>
           </div>
           <figure class="overview-figure overview-figure-half">
             <img src="./resources/Diagram.svg" alt="IMPACT analysis diagram">
-            <figcaption>Fig 3. Diagram of the control loop in IMPACT. The internal model learns the dynamics of the environment online and generates feedforward torque commands based on predicted forces. </figcaption>
+            <figcaption>Fig 2. Diagram of the control loop in IMPACT. The internal model learns the dynamics of the environment online and generates feedforward torque commands based on predicted forces. </figcaption>
           </figure>
         </div>
     </section>
@@ -155,82 +156,81 @@
     <section class="overview-section reveal">
       <div class="overview-block">
         <h1>Results</h1>
-        <p class="overview-center-copy">IMPACT is evaluated in simulation and on a real Franka robot across lifting, disturbance compensation, and hybrid position-force tasks.
+        <p class="overview-center-copy">We evaluate the performance of IMPACT using controlled experiments in simulation benchmark, and on real-world franka robots.
           The results show higher success rates under changing payloads, improved generalization to unseen object weights, and better safety and energy efficiency than implicit force-control baselines.</p>
-        <p class="overview-center-copy">The qualitative videos below highlight the same trend: when force demands shift, IMPACT adapts through predictive compensation instead of relying on the policy to encode every possible force response in the demonstrated trajectory.</p>
+        <p class="overview-center-copy">One critical question about IMPACT is that: <em>Can simply scaling demonstration data in various scenarios help solve this issue, leading to better adaptation and generalization capability</em>?
+          The answer is <strong>No</strong>, in the controller experiments, we 10x the demonstrations dataset, collect expert demonstration in conditions with mixed environmental dynamics, and train a imitation learning policy on the dataset.</p>
+        <p class="overview-center-copy">As the result suggested in Fig3, imitation learning policy are not generally good at mimicing the behavior to adapt to different environmental dynamics, and resulting success rate is significantly lower than IMPACT.
+          In contrast, for IMPACT, we only collect demonstrations in nominal conditions, and test zero-shot adaptation capability in various dynamics conditions. Result showing that IMPACT performs adaptation and generalization for different environment dynamics(due to the online learning mechanism of internal model learning) and achieves much better and compliant results.</p>
         <figure class="overview-figure">
           <img src="./resources/SR_3d.svg" alt="IMPACT results figure">
-          <figcaption>Fig 2. Results and qualitative analysis.</figcaption>
+          <figcaption>Fig 3.Evaluation of task success rates in the across varying object masses (0–10 kg). x axis denotes the object mass, z axis denotes the task success rate, and y axis represents different methods. While Vanilla DP (trained on 0.2 kg) fails to generalize and Augmented DP (trained on 0.1–8.0 kg) degrades at high payload (> 8 kg),IMPACT maintains superior performance across the entire physical range despite being trained exclusively on the nominal mass.</figcaption>
         </figure>
+
+        <p class="overview-center-copy">We show case the effectiveness of IMPACT on a real-world franka robots, testing its adaptation and generalization capabilities on tasks with changing environmental dynamics, such as handling objects of different weight, remaining compliant under external disturabances, and perform hybrid position-force tasks such as calligraphy writing.</p>
 
         <div class="results-demos">
           <article class="result-demo card">
-            <h3>Generalization to unseen object weights.</h3>
+            <h3>The Internal Model in IMPACT learns to adapt to changing environmental dynamics on-the-fly.</h3>
+            <video controls playsinline preload="metadata">
+              <source src="./resources/Controller Adapt.web.mp4" type="video/mp4">
+            </video>
+          </article>
+          <article class="result-demo card">
+            <h3>We test IMPACT with unseen and much heavier objects. It sucessfully performs the tasks and adapt to the new dynamics.</h3>
             <video controls playsinline preload="metadata">
               <source src="./resources/IMPACT Generalize.web.mp4" type="video/mp4">
             </video>
           </article>
           <article class="result-demo card">
-            <h3>Safe compliant behavior during forceful interaction.</h3>
+            <h3>IMPACT is safe and compliant. We interupt and disturb the robot harshly during tasks execution. Since external disturbances are treated as part of the changing dynamics, the internal model in IMPACT can learn to adapt accordingly, achieving the safe and elegant behavior.</h3>
             <video controls playsinline preload="metadata">
               <source src="./resources/Safe.web.mp4" type="video/mp4">
             </video>
           </article>
-          <article class="result-demo result-demo-portrait card">
-            <h3>Hybrid position-force control for large calligraphy strokes.</h3>
-            <video controls playsinline preload="metadata">
-              <source src="./resources/Caliggraphy_Large.web.mp4" type="video/mp4">
-            </video>
-          </article>
-          <article class="result-demo result-demo-portrait card">
-            <h3>Fine contact modulation for smaller calligraphy strokes.</h3>
-            <video controls playsinline preload="metadata">
-              <source src="./resources/Caliggraphy_Small.web.mp4" type="video/mp4">
-            </video>
-          </article>
+          <div class="result-demo-portrait-row">
+            <article class="result-demo result-demo-portrait card">
+              <h3>Hybrid position-force control for large calligraphy strokes.</h3>
+              <video controls playsinline preload="metadata">
+                <source src="./resources/Caliggraphy_Large.web.mp4" type="video/mp4">
+              </video>
+            </article>
+            <article class="result-demo result-demo-portrait card">
+              <h3>Fine contact modulation for smaller calligraphy strokes.</h3>
+              <video controls playsinline preload="metadata">
+                <source src="./resources/Caliggraphy_Small.web.mp4" type="video/mp4">
+              </video>
+            </article>
+          </div>
         </div>
+        <p class="overview-center-copy">We test and evaluate the baseline methods under the same conditions. Results show that IMPACT outperforms the baselines in terms of generalization and adaptability.</p>
       </div>
     </section>
 
     <section class="demos-section reveal">
-      <h1>Analysis</h1>
-      <p class="demos-intro">These videos provide a closer look at baseline behavior, failure modes, and controller adaptation across different payload and contact conditions. The baseline clips show how policies that rely on implicit force generation can succeed in easier settings but become brittle when the required compensation changes.</p>
-      <p class="demos-intro">The controller clips focus on the role of the online internal model. As repeated interaction reveals persistent force disturbances, IMPACT learns to anticipate them and applies feedforward compensation earlier, producing smoother and more reliable forceful behavior.</p>
       <div class="demos-grid">
         <article class="demo-card card">
-          <h3>Baseline with a light object: implicit force control can complete easier payload settings.</h3>
+          <h3>In baseline settings, we trained the policy with demonstration datasets with mixed objects weights. Although the test conditions exist in the training distribution, the policy seems to get confused with the environment dynamics.</h3>
           <video controls playsinline preload="metadata">
             <source src="./resources/Baseline Light.web.mp4" type="video/mp4">
           </video>
         </article>
         <article class="demo-card card">
-          <h3>Baseline with a heavier object: larger unmodeled forces expose poor generalization.</h3>
+          <h3>Baseline method also fails to generalize to unseen dynamics. It fails to handle the heavier loads unseen in the training data.</h3>
           <video controls playsinline preload="metadata">
             <source src="./resources/Basline Heavy.web.mp4" type="video/mp4">
           </video>
         </article>
         <article class="demo-card card">
-          <h3>Dumbbell baseline: payload variation changes the force profile needed for stable lifting.</h3>
+          <h3>Baseline method also fails to generalize to unseen dynamics. It fails to handle the heavier loads unseen in the training data.</h3>
           <video controls playsinline preload="metadata">
             <source src="./resources/Dumbell Baseline.web.mp4" type="video/mp4">
           </video>
         </article>
         <article class="demo-card card">
-          <h3>Controller baseline: feedback alone reacts after force error appears.</h3>
+          <h3>Showcase of the impedance controller that everyone is using. Unlike the adapatation capabilities of IMPACT, it fails to adapt to changing environment dynamics.</h3>
           <video controls playsinline preload="metadata">
             <source src="./resources/Controller Baseline.web.mp4" type="video/mp4">
-          </video>
-        </article>
-        <article class="demo-card card">
-          <h3>Controller adaptation: the internal model learns persistent interaction forces online.</h3>
-          <video controls playsinline preload="metadata">
-            <source src="./resources/Controller Adapt.web.mp4" type="video/mp4">
-          </video>
-        </article>
-        <article class="demo-card card">
-          <h3>Controller teleoperation: predictive compensation transfers to human-guided interaction.</h3>
-          <video controls playsinline preload="metadata">
-            <source src="./resources/Controller Teleop.web.mp4" type="video/mp4">
           </video>
         </article>
       </div>
